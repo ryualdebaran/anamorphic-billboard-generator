@@ -33,6 +33,10 @@ class Wall(Plane):
     (dilihat penonton)."""
 
     def __init__(self, name, O, a, b, width, height, px_per_m=100):
+        a, b = np.asarray(a, float), np.asarray(b, float)
+        # semua matriks dinding mengandaikan a, b ortonormal
+        if not np.allclose([a @ a, b @ b, a @ b], [1, 1, 0]):
+            raise ValueError(f"dinding {name}: a dan b harus vektor satuan yang saling tegak lurus")
         # hitung normal n = a x b (cross product) -> menghadap penonton.
         n = np.cross(a, b)
         # hitung d supaya O ada di bidang (ingat n . O = d).
@@ -49,7 +53,6 @@ class Wall(Plane):
 
     def to_local_coordinates(self, X):
         """Dunia -> dinding:  u = (X - O) . a,  v = (X - O) . b"""
-        
         D = np.atleast_2d(X) - self.origin
         return np.column_stack((D @ self.right, D @ self.up))
 
@@ -85,7 +88,12 @@ class Wall(Plane):
     @property
     def canvas_size(self):
         """Ukuran gambar tekstur dalam piksel: (lebar, tinggi)."""
-        return self.width * self.px_per_m, self.height * self.px_per_m
+        return round(self.width * self.px_per_m), round(self.height * self.px_per_m)
+
+    def to_pixels(self, X):
+        """Titik dunia di dinding (N, 3) -> piksel tekstur (N, 2)."""
+        uv1 = homogen(self.to_local_coordinates(X))
+        return (uv1 @ self.wall_to_pixel.T)[:, :2]
 
     def corners(self):
         """Empat sudut layar (3D): kiri atas, kanan atas, kanan bawah, kiri bawah."""

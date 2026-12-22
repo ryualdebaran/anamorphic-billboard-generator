@@ -1,0 +1,65 @@
+"""Render tekstur dinding dan foto validasi: culling, shading, painter's algorithm."""
+import numpy as np
+from PIL import Image, ImageDraw
+
+BACKGROUND = (8, 10, 18)
+
+
+def facing_mask(mesh, E):
+    """Mask (M,) segitiga yang menghadap E: normal . (E - pusat) > 0."""
+    return (mesh.normals() * (E - mesh.centers())).sum(axis=1) > 0
+
+
+def brightness(mesh, light_dir, ambient=0.3):
+    """Kecerahan (M,): ambient + (1 - ambient) * max(0, normal . L), L = light_dir satuan."""
+    L = np.asarray(light_dir, float)
+    L = L / np.linalg.norm(L)
+    return ambient + (1 - ambient) * np.clip(mesh.normals() @ L, 0, None)
+
+
+def painter_order(mesh, E):
+    """Indeks segitiga urut dari yang terjauh ke terdekat terhadap E."""
+    return np.argsort(-np.linalg.norm(mesh.centers() - E, axis=1))
+
+
+def draw_mesh(draw, mesh, E, px, valid, light_dir):
+    """Gambar mesh dilihat dari E.  px (N, 2) piksel tiap vertex, valid (N,) vertex yang boleh dipakai."""
+    keep = facing_mask(mesh, E) & valid[mesh.F].all(axis=1)
+    colors = mesh.colors * brightness(mesh, light_dir)[:, None]
+    tri = px[mesh.F]
+    for i in painter_order(mesh, E):
+        if keep[i]:
+            warna = tuple(int(c) for c in colors[i])
+            draw.polygon([tuple(p) for p in tri[i]], fill=warna, outline=warna)
+
+
+def render_texture(projector, mesh, light_dir, background=BACKGROUND):
+    """Tekstur dinding projector.wall untuk mesh, dilihat dari projector.E."""
+    X, valid = projector.project(mesh.V)
+    img = Image.new("RGB", projector.wall.canvas_size, background)
+    draw_mesh(ImageDraw.Draw(img), mesh, projector.E, projector.wall.to_pixels(X), valid, light_dir)
+    return img
+
+
+def photograph(camera, walls_with_textures, light_dir, building=None,
+               sky=(150, 185, 220), ground=(95, 95, 90)):
+    """Foto kamera: langit/tanah, gedung (Mesh atau None), lalu tiap tekstur ditempel di dindingnya."""
+    img = Image.new("RGBA", camera.size, ground + (255,))
+    draw = ImageDraw.Draw(img)
+    draw.rectangle([0, 0, camera.size[0], camera.horizon_row()], fill=sky)
+
+    if building is not None:
+        draw_mesh(draw, building, camera.pos, camera.project(building.V),
+                  camera.depth(building.V) > 0, light_dir)
+
+    for wall, tex in walls_with_textures:
+        # foto -> tekstur (invers homografi)
+        Hinv = np.linalg.inv(camera.homography_from(wall))
+        Hinv /= Hinv[2, 2]
+        warped = tex.convert("RGBA").transform(camera.size, Image.PERSPECTIVE,
+                                               Hinv.flatten()[:8], Image.BICUBIC)
+        img.alpha_composite(warped)
+        # bingkai layar: proyeksikan 4 sudut 3D lalu hubungkan
+        draw.polygon([tuple(p) for p in camera.project(wall.corners())], outline=(220, 220, 225))
+
+    return img.convert("RGB")

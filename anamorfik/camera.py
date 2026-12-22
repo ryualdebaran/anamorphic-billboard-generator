@@ -1,6 +1,5 @@
 """Kamera pinhole untuk validasi.  Dokumen: bagian 8."""
 import numpy as np
-from PIL import Image, ImageDraw
 
 from .geometry import homogen
 
@@ -11,48 +10,45 @@ class PinholeCamera:
     def __init__(self, position, target, fov_deg=55, size=(1600, 1000)):
         self.pos = np.asarray(position, float)
         self.size = size
-        # TODO 1: fwd   = arah dari pos ke target, dinormalisasi
-        # TODO 2: right = fwd x (0, 0, 1), dinormalisasi
-        # TODO 3: up    = right x fwd
-        # TODO 4: f (focal length dalam piksel) = (tinggi_gambar / 2) / tan(fov/2)
-        raise NotImplementedError
+        fwd = np.asarray(target, float) - self.pos
+        self.fwd = fwd / np.linalg.norm(fwd)
+        right = np.cross(self.fwd, (0, 0, 1))
+        if np.linalg.norm(right) < 1e-9:
+            raise ValueError("kamera tidak boleh menghadap lurus ke atas/bawah")
+        self.right = right / np.linalg.norm(right)
+        self.up = np.cross(self.right, self.fwd)
+        self.f = (size[1] / 2) / np.tan(np.radians(fov_deg) / 2)
 
-    @property
-    def C(self):
-        """Matriks kamera 3 x 4: (X, 1) -> (kolom, baris, 1)   (sudah jadi).
-        Isinya sama dengan: d = X - pos;  x_c = d.right, y_c = d.up, z_c = d.fwd;
-        kolom = cx + f x_c / z_c,  baris = cy - f y_c / z_c.
-        """
-        cx, cy, f = self.size[0] / 2, self.size[1] / 2, self.f
-        R = np.array([f * self.right + cx * self.fwd,
-                      -f * self.up + cy * self.fwd,
-                      self.fwd])
-        return np.hstack([R, -(R @ self.pos)[:, None]])
+        # K: matriks intrinsik 3 x 3: koordinat kamera (x_c, y_c, z_c) -> (kolom, baris, 1) setelah dibagi z_c.
+        # Baris dikali -f karena sumbu baris gambar mengarah ke bawah, sedangkan `up` ke atas.
+        x_c, y_c, f = size[0] / 2, size[1] / 2, self.f
+        self.K = np.array([[f,  0, x_c],
+                           [0, -f, y_c],
+                           [0,  0,   1]])
+        # Rt: matriks ekstrinsik 3 x 4 = [R | -R pos]: (X, 1) dunia -> (x_c, y_c, z_c).
+        # Baris R adalah sumbu kamera, jadi x_c = (X - pos).right, y_c = (X - pos).up, z_c = (X - pos).fwd.
+        R = np.array([self.right, self.up, self.fwd])
+        self.Rt = np.hstack([R, -(R @ self.pos)[:, None]])
+        # C: matriks kamera 3 x 4: (X, 1) -> (kolom, baris, 1).  C = K @ [R | -R pos]
+        self.C = self.K @ self.Rt
 
     def project(self, X):
         """Titik dunia (N, 3) -> piksel kamera (N, 2).  Kalikan C, lalu bagi dengan komponen ke-3."""
-        # TODO
-        raise NotImplementedError
+        p = homogen(np.asarray(X, float)) @ self.C.T
+        with np.errstate(divide="ignore", invalid="ignore"):
+            return p[:, :2] / p[:, 2:]
 
-    def photograph(self, walls_with_textures, sky=(150, 185, 220), ground=(95, 95, 90)):
-        """Foto gedung yang layarnya menampilkan tekstur (sudah jadi: boilerplate Pillow).
-        Hanya memakai PNG tekstur, bukan objek asli -> uji yang jujur.
-        """
-        img = Image.new("RGBA", self.size, ground + (255,))
-        draw = ImageDraw.Draw(img)
+    def depth(self, X):
+        """Jarak (N,) titik dunia di sepanjang fwd.  <= 0 berarti di belakang kamera."""
+        return (np.atleast_2d(X) - self.pos) @ self.fwd
+
+    def horizon_row(self):
+        """Baris piksel garis horizon (arah mendatar sejauh tak hingga)."""
         h = self.fwd.copy()
         h[2] = 0
         h /= np.linalg.norm(h)
-        y_hor = self.size[1] / 2 - self.f * (h @ self.up) / (h @ self.fwd)   # cakrawala
-        draw.rectangle([0, 0, self.size[0], y_hor], fill=sky)
-        for wall, tex in walls_with_textures:
-            # Homografi tekstur -> foto = C wall_to_world wall_to_pixel^-1 ; Pillow butuh arah sebaliknya (foto -> tekstur)
-            H = self.C @ wall.wall_to_world @ np.linalg.inv(wall.wall_to_pixel)
-            Hinv = np.linalg.inv(H)
-            Hinv /= Hinv[2, 2]
-            warped = tex.convert("RGBA").transform(self.size, Image.PERSPECTIVE,
-                                                   Hinv.flatten()[:8], Image.BICUBIC)
-            img.alpha_composite(warped)
-            draw.polygon([tuple(p) for p in self.project(wall.corners())],
-                         outline=(220, 220, 225))
-        return img.convert("RGB")
+        return self.size[1] / 2 - self.f * (h @ self.up) / (h @ self.fwd)
+
+    def homography_from(self, wall):
+        """Homografi 3 x 3: piksel tekstur wall -> piksel foto."""
+        return self.C @ wall.wall_to_world @ np.linalg.inv(wall.wall_to_pixel)

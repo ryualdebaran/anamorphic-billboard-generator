@@ -5,7 +5,7 @@ Bagian yang sudah jadi hanya boilerplate (bola, matriks C kamera, fungsi photogr
 
 ## Urutan mengerjakan
 
-| Langkah di cek.py | File / bagian | Dokumen | Latihan |
+| Langkah | File / bagian | Dokumen | Latihan |
 |---|---|---|---|
 | 1 homogen | geometry.py: homogen | 4 | 3.1 |
 | 2 plane | geometry.py: Plane | 1 | 2.1 |
@@ -19,10 +19,9 @@ Bagian yang sudah jadi hanya boilerplate (bola, matriks C kamera, fungsi photogr
 | 10 camera | camera.py: __init__, project | 8 | - |
 | 11 validasi | (memakai semua di atas) | 5, 8 | 6.5 |
 
-## Cara cek
+## Cara menjalankan
 
-    pip install numpy pillow
-    python cek.py
+    pip install -r requirements.txt
+    python main.py
 
-Setiap langkah tertulis [OK], [BELUM], [SALAH] (dengan pesan petunjuk), atau [ERROR].
-Kalau semua [OK], jalankan `python main.py`: hasilnya di folder output/.
+Hasilnya di folder output/.
