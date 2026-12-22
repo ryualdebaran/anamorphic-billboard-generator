@@ -77,3 +77,14 @@ def draw_outline(img, camera, mesh, color=(0, 255, 255)):
              .filter(ImageFilter.FIND_EDGES).filter(ImageFilter.MaxFilter(3)))
     img.paste(color, mask=edges)
     return img
+
+
+def reprojection_error(camera, projectors, mesh):
+    """Jarak piksel (N,) di foto camera antara vertex mesh asli dan bayangannya di dinding.
+    Di sweet spot E harusnya error = 0."""
+    hit = np.full(mesh.V.shape, np.nan)
+    for pr in projectors:
+        X, valid = pr.project(mesh.V)
+        take = valid & pr.wall.contains_uv(pr.wall.to_local_coordinates(X)) & np.isnan(hit[:, 0])
+        hit[take] = X[take]
+    return np.linalg.norm(camera.project(hit) - camera.project(mesh.V), axis=1)
