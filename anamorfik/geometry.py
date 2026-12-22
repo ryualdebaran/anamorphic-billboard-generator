@@ -9,10 +9,9 @@ def homogen(P):
 
     P bisa satu titik (3,) atau banyak titik (N, 3). Selalu kembalikan (N, 4).
     Contoh: (2, 1, 3) -> [[2, 1, 3, 1]]
-    Petunjuk: np.atleast_2d, np.hstack, np.ones
     """
-    # TODO
-    raise NotImplementedError
+    P = np.atleast_2d(P)
+    return np.hstack((P, np.ones((len(P),1))))
 
 
 class Plane:
