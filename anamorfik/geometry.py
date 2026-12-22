@@ -10,7 +10,6 @@ def homogen(P):
     P = np.atleast_2d(P)
     return np.hstack((P, np.ones((len(P),1))))
 
-
 class Plane:
     """Bidang n . X = d"""
 
@@ -26,7 +25,7 @@ class Plane:
 
     def signed_distance(self, P):
         """Jarak bertanda n . P - d.  Positif = di depan dinding (sisi yang ditunjuk n)."""
-        return self.n @ P - self.d
+        return P @ self.n - self.d
 
 
 class Wall(Plane):
