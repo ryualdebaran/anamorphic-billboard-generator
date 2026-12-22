@@ -1,6 +1,8 @@
 """Render tekstur dinding dan foto validasi: culling, shading, painter's algorithm."""
 import numpy as np
-from PIL import Image, ImageDraw
+from PIL import Image, ImageDraw, ImageFilter
+
+from .mesh import Mesh
 
 BACKGROUND = (8, 10, 18)
 
@@ -63,3 +65,15 @@ def photograph(camera, walls_with_textures, light_dir, building=None,
         draw.polygon([tuple(p) for p in camera.project(wall.corners())], outline=(220, 220, 225))
 
     return img.convert("RGB")
+
+
+def draw_outline(img, camera, mesh, color=(0, 255, 255)):
+    """Kontur mesh 3D asli dilihat camera, digambar di atas img (misalnya hasil photograph)."""
+    white = Mesh(mesh.V, mesh.F, np.full((len(mesh.F), 3), 255))
+    silhouette = Image.new("RGB", camera.size)
+    draw_mesh(ImageDraw.Draw(silhouette), white, camera.pos, camera.project(mesh.V),
+              camera.depth(mesh.V) > 0, light_dir=(0, 0, 1))
+    edges = (silhouette.convert("L").point(lambda v: 255 if v else 0)
+             .filter(ImageFilter.FIND_EDGES).filter(ImageFilter.MaxFilter(3)))
+    img.paste(color, mask=edges)
+    return img

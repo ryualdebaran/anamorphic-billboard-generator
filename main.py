@@ -3,7 +3,8 @@ from pathlib import Path
 
 import numpy as np
 
-from anamorfik import Wall, Mesh, AnamorphicProjector, PinholeCamera, render_texture, photograph
+from anamorfik import (Wall, Mesh, AnamorphicProjector, PinholeCamera, render_texture, photograph,
+                       draw_outline)
 
 OUT = Path("output")
 Z0 = 6.0                     # layar mulai 6 m dari tanah
@@ -35,6 +36,13 @@ def main():
                "samping": PinholeCamera([30, 4, 1.7], target)}
     for name, cam in cameras.items():
         photograph(cam, textures, LIGHT, building).save(OUT / f"dari_{name}.png")
+
+    # Ilusi hanya kelihatan dari E: geser kamera ke samping, bandingkan kontur bola asli (cyan) dengan gambar di dinding
+    side = np.array([1.0, -1.0, 0]) / np.sqrt(2)
+    for shift in (0, 1, 3, 6):
+        cam = PinholeCamera(np.asarray(E) + shift * side, target)
+        img = photograph(cam, textures, LIGHT, building)
+        draw_outline(img, cam, ball).save(OUT / f"geser_{shift}m.png")
 
 
 if __name__ == "__main__":
