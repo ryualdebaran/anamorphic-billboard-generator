@@ -1,4 +1,4 @@
-"""Adegan contoh: bola di depan layar L, dua tekstur, dua foto validasi, error numerik."""
+"""Scene contoh: bola di depan layar L, dua tekstur, dua foto (dari samping dan dari sweet spot)."""
 from pathlib import Path
 
 import numpy as np

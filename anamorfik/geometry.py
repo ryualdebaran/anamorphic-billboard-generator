@@ -2,11 +2,7 @@ import numpy as np
 
 
 def homogen(P):
-    """Ubah titik ke koordinat homogen: tambahkan angka 1 di akhir.
-
-    P bisa satu titik (3,) atau banyak titik (N, 3). Selalu kembalikan (N, 4).
-    Contoh: (2, 1, 3) -> [[2, 1, 3, 1]]
-    """
+    """Tambah kolom 1: (3,) atau (N, 3) -> (N, 4)."""
     P = np.atleast_2d(P)
     return np.hstack((P, np.ones((len(P),1))))
 
@@ -58,9 +54,7 @@ class Wall(Plane):
 
     @property
     def world_to_wall(self):
-        """Matriks 3 x 4 yang sama dengan to_local_coordinates, tapi bentuk homogen: (X, 1) -> (u, v, 1).
-        Baris 1: (a, -a.O)   Baris 2: (b, -b.O)   Baris 3: (0, 0, 0, 1)
-        """
+        """Versi homogen to_local_coordinates (3 x 4): (X, 1) -> (u, v, 1)."""
         a, b, O = self.right, self.up, self.origin
         return np.array([[*a, -a @ O],
                          [*b, -b @ O],
@@ -68,9 +62,7 @@ class Wall(Plane):
 
     @property
     def wall_to_pixel(self):
-        """(u, v, 1) meter -> (kolom, baris, 1) piksel.
-        kolom = s u,  baris = s (H - v)   (s = px_per_m, H = height)
-        """
+        """(u, v, 1) meter -> (kolom, baris, 1) piksel.  Baris dibalik: v ke atas, baris ke bawah."""
         s, H = self.px_per_m, self.height
         return np.array([[s,  0, 0],
                          [0, -s, s * H],
@@ -78,9 +70,7 @@ class Wall(Plane):
 
     @property
     def wall_to_world(self):
-        """Matriks kebalikan world_to_wall untuk titik di dinding: (u, v, 1) -> (X, 1).
-        Kolom: (a, 0), (b, 0), (O, 1).
-        """
+        """Kebalikan world_to_wall untuk titik di dinding (4 x 3): (u, v, 1) -> (X, 1)."""
         return np.array([[*self.right,  0],
                          [*self.up,     0],
                          [*self.origin, 1]]).T

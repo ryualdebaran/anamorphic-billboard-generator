@@ -1,4 +1,4 @@
-"""Kamera pinhole untuk validasi.  Dokumen: bagian 8."""
+"""Kamera pinhole untuk validasi."""
 import numpy as np
 
 from .geometry import homogen
