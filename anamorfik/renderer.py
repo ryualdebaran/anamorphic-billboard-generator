@@ -44,7 +44,7 @@ def render_texture(projector, mesh, light_dir, background=BACKGROUND):
 
 
 def photograph(camera, walls_with_textures, light_dir, building=None,
-               sky=(150, 185, 220), ground=(95, 95, 90)):
+               sky=(150, 185, 220), ground=(95, 95, 90), bezel=(220, 220, 225)):
     """Foto kamera: langit/tanah, gedung (Mesh atau None), lalu tiap tekstur ditempel di dindingnya."""
     img = Image.new("RGBA", camera.size, ground + (255,))
     draw = ImageDraw.Draw(img)
@@ -61,8 +61,9 @@ def photograph(camera, walls_with_textures, light_dir, building=None,
         warped = tex.convert("RGBA").transform(camera.size, Image.PERSPECTIVE,
                                                Hinv.flatten()[:8], Image.BICUBIC)
         img.alpha_composite(warped)
-        # bingkai layar: proyeksikan 4 sudut 3D lalu hubungkan
-        draw.polygon([tuple(p) for p in camera.project(wall.corners())], outline=(220, 220, 225))
+        # bingkai layar: proyeksikan 4 sudut 3D lalu hubungkan (bezel=None: tanpa bingkai)
+        if bezel is not None:
+            draw.polygon([tuple(p) for p in camera.project(wall.corners())], outline=bezel)
 
     return img.convert("RGB")
 
