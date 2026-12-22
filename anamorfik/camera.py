@@ -46,8 +46,8 @@ class PinholeCamera:
         y_hor = self.size[1] / 2 - self.f * (h @ self.up) / (h @ self.fwd)   # cakrawala
         draw.rectangle([0, 0, self.size[0], y_hor], fill=sky)
         for wall, tex in walls_with_textures:
-            # Homografi tekstur -> foto = C B S^-1 ; Pillow butuh arah sebaliknya (foto -> tekstur)
-            H = self.C @ wall.B @ np.linalg.inv(wall.S)
+            # Homografi tekstur -> foto = C wall_to_world wall_to_pixel^-1 ; Pillow butuh arah sebaliknya (foto -> tekstur)
+            H = self.C @ wall.wall_to_world @ np.linalg.inv(wall.wall_to_pixel)
             Hinv = np.linalg.inv(H)
             Hinv /= Hinv[2, 2]
             warped = tex.convert("RGBA").transform(self.size, Image.PERSPECTIVE,

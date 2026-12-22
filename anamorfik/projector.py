@@ -42,7 +42,7 @@ class AnamorphicProjector:
         raise NotImplementedError
 
     def to_pixels(self, P):
-        """Titik objek (N, 3) -> piksel (N, 2):  piksel = S W M p  (M dulu, lalu W, lalu S).
+        """Titik objek (N, 3) -> piksel (N, 2):  piksel = wall_to_pixel @ world_to_wall @ M @ p  (M dulu, lalu world_to_wall, lalu wall_to_pixel).
         Jangan lupa: hasilnya (kolom, baris, w) -> bagi dua komponen pertama dengan w.
         """
         # TODO

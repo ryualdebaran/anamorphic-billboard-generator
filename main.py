@@ -41,7 +41,7 @@ for name, cam in cameras.items():
     errs = []
     for pr in projectors:
         X, valid = pr.project(pts)
-        uv = (homogen(X) @ pr.wall.W.T)[:, :2]
+        uv = (homogen(X) @ pr.wall.world_to_wall.T)[:, :2]
         on = valid & pr.wall.contains_uv(uv)
         errs.append(np.linalg.norm(cam.project(X[on]) - cam.project(pts[on]), axis=1))
     print(f"error dari {name:8s}: rata-rata {np.concatenate(errs).mean():.6f} px")

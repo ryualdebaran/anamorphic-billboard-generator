@@ -9,7 +9,7 @@ Bagian yang sudah jadi hanya boilerplate (bola, matriks C kamera, fungsi photogr
 |---|---|---|---|
 | 1 homogen | geometry.py: homogen | 4 | 3.1 |
 | 2 plane | geometry.py: Plane | 1 | 2.1 |
-| 3 wall basis | geometry.py: Wall.__init__, to_uv, canvas_size | 6 | 5.1-5.3 |
+| 3 wall basis | geometry.py: Wall.__init__, to_local_coordinates, canvas_size | 6 | 5.1-5.3 |
 | 4 wall matrices | geometry.py: W, S, B, corners, contains_uv | 6 | - |
 | 5 matrix M | projector.py: e, M | 4-5 | 4.1-4.3 |
 | 6 project | projector.py: project | 4-5 | 4.2, 4.4, 4.5 |

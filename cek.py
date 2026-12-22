@@ -31,17 +31,17 @@ def step_3_wall_basis():
     assert np.allclose(w.n, [1, 0, 0]) and np.isclose(w.d, 0), "normal/d dinding kiri salah"
     r = Wall("kanan", O=[0, 0, 6], a=[-1, 0, 0], b=[0, 0, 1], width=16, height=10)
     assert np.allclose(r.n, [0, 1, 0]), "normal dinding kanan harus (0, 1, 0)"
-    assert np.allclose(w.to_uv([[0, -3.37, 11.69]]), [[12.63, 5.69]])
-    assert np.allclose(r.to_uv([[-3, 0, 10]]), [[3, 4]])
+    assert np.allclose(w.to_local_coordinates([[0, -3.37, 11.69]]), [[12.63, 5.69]])
+    assert np.allclose(r.to_local_coordinates([[-3, 0, 10]]), [[3, 4]])
     assert w.canvas_size == (1600, 1000)
 
 
 def step_4_wall_matrices():
     w = Wall(**LEFT)
     X = np.array([[0, -3.37, 11.69]])
-    assert np.allclose((homogen(X) @ w.W.T)[:, :2], w.to_uv(X)), "W tidak sama dengan to_uv"
-    assert np.allclose(w.S @ [12.63, 5.69, 1], [1263, 431, 1])
-    assert np.allclose(w.W @ w.B, np.eye(3)), "W B harus identitas"
+    assert np.allclose((homogen(X) @ w.world_to_wall.T)[:, :2], w.to_local_coordinates(X)), "world_to_wall tidak sama dengan to_local_coordinates"
+    assert np.allclose(w.wall_to_pixel @ [12.63, 5.69, 1], [1263, 431, 1])
+    assert np.allclose(w.world_to_wall @ w.wall_to_world, np.eye(3)), "world_to_wall @ wall_to_world harus identitas"
     assert np.allclose(w.corners()[3], [0, -16, 6])
     assert list(w.contains_uv(np.array([[1, 1], [17, 1], [1, -1]]))) == [True, False, False]
 
@@ -101,7 +101,7 @@ def step_11_validasi():
     pr = AnamorphicProjector([22, 22, 1.7], wall)
     pts = Mesh.sphere([2.4, 2.4, 10.6], 3.0, (1, 1, 1)).V[::7]
     X, valid = pr.project(pts)
-    on = valid & wall.contains_uv((homogen(X) @ wall.W.T)[:, :2])
+    on = valid & wall.contains_uv((homogen(X) @ wall.world_to_wall.T)[:, :2])
     eye = PinholeCamera([22, 22, 1.7], [-2, -2, 11])
     side = PinholeCamera([30, 4, 1.7], [-2, -2, 11])
     e_eye = np.linalg.norm(eye.project(X[on]) - eye.project(pts[on]), axis=1).mean()

@@ -1,6 +1,3 @@
-"""Bidang dan dinding.  Dokumen: bagian 1 (Bidang) dan bagian 6 (Sistem koordinat).
-Latihan: 2.1, 5.1-5.3.
-"""
 import numpy as np
 
 
@@ -15,83 +12,93 @@ def homogen(P):
 
 
 class Plane:
-    """Bidang n . X = d."""
+    """Bidang n . X = d"""
 
     def __init__(self, n, d):
-        # TODO: simpan n sebagai vektor SATUAN (bagi dengan panjangnya) dan d sebagai float
-        raise NotImplementedError
+        n = np.asarray(n, float)
+        self.n = n / np.linalg.norm(n)
+        self.d = float(d)
 
     @property
     def pi(self):
-        """Bidang sebagai vektor homogen (n, -d). Dokumen bagian 4.
-        Contoh: dinding x = 0 -> (1, 0, 0, 0)
-        """
-        # TODO
-        raise NotImplementedError
+        """Bidang sebagai vektor homogen (n, -d)"""
+        return np.append(self.n, -self.d)
 
     def signed_distance(self, P):
-        """Jarak bertanda n . P - d.  Positif = di depan dinding (sisi yang ditunjuk n).
-        Contoh: dinding x = 2, P = (5, 1, 3) -> 3
-        """
-        # TODO
-        raise NotImplementedError
+        """Jarak bertanda n . P - d.  Positif = di depan dinding (sisi yang ditunjuk n)."""
+        return self.n @ P - self.d
 
 
 class Wall(Plane):
-    """Layar LED: bidang + pojok kiri bawah O + arah kanan a + arah atas b (dilihat penonton)."""
+    """Layar LED: bidang + pojok kiri bawah O + arah kanan a + arah atas b
+    (dilihat penonton)."""
 
     def __init__(self, name, O, a, b, width, height, px_per_m=100):
-        # TODO 1: hitung normal n = a x b (cross product) -> menghadap penonton.
-        # TODO 2: hitung d supaya O ada di bidang (ingat n . O = d).
-        # TODO 3: panggil super().__init__(n, d).
-        # TODO 4: simpan name, O, a, b, width, height, px_per_m sebagai atribut.
-        raise NotImplementedError
+        # hitung normal n = a x b (cross product) -> menghadap penonton.
+        n = np.cross(a, b)
+        # hitung d supaya O ada di bidang (ingat n . O = d).
+        d = n @ O
 
-    def to_uv(self, X):
-        """Dunia -> dinding:  u = (X - O) . a,  v = (X - O) . b.  Kembalikan array (N, 2).
-        Contoh dinding kiri, X = (0, -3.37, 11.69) -> (12.63, 5.69)
-        """
-        # TODO
-        raise NotImplementedError
+        super().__init__(n,d)
+        self.name     = name
+        self.origin   = np.asarray(O, float)
+        self.right    = np.asarray(a, float)
+        self.up       = np.asarray(b, float)
+        self.width    = width
+        self.height   = height
+        self.px_per_m = px_per_m
+
+    def to_local_coordinates(self, X):
+        """Dunia -> dinding:  u = (X - O) . a,  v = (X - O) . b"""
+        
+        D = np.atleast_2d(X) - self.origin
+        return np.column_stack((D @ self.right, D @ self.up))
 
     @property
-    def W(self):
-        """Matriks 3 x 4 yang sama dengan to_uv, tapi bentuk homogen: (X, 1) -> (u, v, 1).
+    def world_to_wall(self):
+        """Matriks 3 x 4 yang sama dengan to_local_coordinates, tapi bentuk homogen: (X, 1) -> (u, v, 1).
         Baris 1: (a, -a.O)   Baris 2: (b, -b.O)   Baris 3: (0, 0, 0, 1)
         """
-        # TODO
-        raise NotImplementedError
+        a, b, O = self.right, self.up, self.origin
+        return np.array([[*a, -a @ O],
+                         [*b, -b @ O],
+                         [0, 0, 0, 1]])
 
     @property
-    def S(self):
-        """Matriks 3 x 3: (u, v, 1) meter -> (kolom, baris, 1) piksel.
+    def wall_to_pixel(self):
+        """(u, v, 1) meter -> (kolom, baris, 1) piksel.
         kolom = s u,  baris = s (H - v)   (s = px_per_m, H = height)
         """
-        # TODO
-        raise NotImplementedError
+        s, H = self.px_per_m, self.height
+        return np.array([[s,  0, 0],
+                         [0, -s, s * H],
+                         [0,  0, 1]])
 
     @property
-    def B(self):
-        """Matriks 4 x 3 kebalikan W untuk titik di dinding: (u, v, 1) -> (X, 1).
-        Kolom: (a, 0), (b, 0), (O, 1).  Dipakai kamera untuk menempel tekstur.
+    def wall_to_world(self):
+        """Matriks kebalikan world_to_wall untuk titik di dinding: (u, v, 1) -> (X, 1).
+        Kolom: (a, 0), (b, 0), (O, 1).
         """
-        # TODO
-        raise NotImplementedError
+        return np.array([[*self.right,  0],
+                         [*self.up,     0],
+                         [*self.origin, 1]]).T
 
     @property
     def canvas_size(self):
         """Ukuran gambar tekstur dalam piksel: (lebar, tinggi)."""
-        # TODO
-        raise NotImplementedError
+        return self.width * self.px_per_m, self.height * self.px_per_m
 
     def corners(self):
-        """Empat sudut layar (3D): kiri atas, kanan atas, kanan bawah, kiri bawah.
-        Petunjuk: O + height*b, O + width*a + height*b, O + width*a, O
-        """
-        # TODO
-        raise NotImplementedError
+        """Empat sudut layar (3D): kiri atas, kanan atas, kanan bawah, kiri bawah."""
+        O, W, H = self.origin, self.width, self.height
+        right, up = self.right, self.up
+        tl = O + H * up
+        tr = O + W * right + H * up
+        br = O + W * right
+        bl = O
+        return tl, tr, br, bl
 
     def contains_uv(self, uv):
         """Array boolean: True kalau 0 <= u <= width dan 0 <= v <= height."""
-        # TODO
-        raise NotImplementedError
+        u, v = np.asarray(uv).T
+        return (0 <= u) & (u <= self.width) & (0 <= v) & (v <= self.height)
